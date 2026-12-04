@@ -105,11 +105,10 @@ class ModerationService
             })
             ->toArray();
 
-        $anyFlaggedCategory = ! empty($categoriesAboveThreshold);
+        $isFlagged = ! empty($categoriesAboveThreshold);
         $openAiFlagged = $flagged || collect($categories)->contains(true);
-        $isFlagged = $anyFlaggedCategory || $openAiFlagged;
 
-        if ($openAiFlagged && ! $anyFlaggedCategory) {
+        if ($openAiFlagged && ! $isFlagged) {
             $ignoredCategories = collect($categories)
                 ->filter(fn ($v) => $v === true)
                 ->keys()
@@ -155,12 +154,7 @@ class ModerationService
         }
 
         $filteredCategories = collect($categoryScores)
-            ->map(function ($score, $category) use ($thresholds, $categories) {
-                $threshold = $thresholds[$category] ?? 0.5;
-                $openAiFlag = $categories[$category] ?? false;
-
-                return ($score >= $threshold) || ($openAiFlag === true);
-            })
+            ->map(fn ($score, $category) => $score >= ($thresholds[$category] ?? 0.5))
             ->toArray();
 
         $this->lastModeration = $this->recordModeration(

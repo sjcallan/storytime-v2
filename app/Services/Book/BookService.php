@@ -5,6 +5,7 @@ namespace App\Services\Book;
 use App\Models\Character;
 use App\Repositories\Book\BookRepository;
 use App\Services\Ai\AiManager;
+use App\Services\Ai\OpenAi\ModerationService;
 use App\Services\Builder\BookBuilderService;
 use App\Services\Builder\CharacterBuilderService;
 use App\Services\OpenAi\ChatService;
@@ -18,6 +19,8 @@ use Throwable;
 class BookService
 {
     use Creatable, Deletable, Gettable, Updatable;
+
+    protected const INSPIRATION_MAX_ATTEMPTS = 3;
 
     /** @var \App\Repositories\Book\BookRepository */
     protected $repository;
@@ -153,7 +156,7 @@ class BookService
                 $ageDescription,
                 $plot,
                 $firstChapterPrompt
-            );
+            )."\n".$this->inspirationContentGuidelines((int) $ageLevel);
 
             $userPrompt = $this->buildInspirationUserPrompt(
                 $inspirationType,
@@ -162,25 +165,48 @@ class BookService
                 $ageDescription
             );
 
-            $chatService->setContext($systemPrompt);
-            $chatService->addUserMessage($userPrompt);
+            for ($attempt = 1; $attempt <= self::INSPIRATION_MAX_ATTEMPTS; $attempt++) {
+                $chatService->resetMessages();
+                $chatService->setContext($attempt === 1
+                    ? $systemPrompt
+                    : $systemPrompt."\n- Your previous idea was rejected by our content safety filter. Make this one noticeably gentler.");
+                $chatService->addUserMessage($userPrompt);
 
-            $result = $chatService->chat();
+                $result = $chatService->chat();
 
-            if (! empty($result['error'])) {
-                Log::warning('[BookService::generatePlotInspiration] AI error', [
-                    'error' => $result['error'],
-                    'inspiration_type' => $inspirationType,
+                if (! empty($result['error'])) {
+                    Log::warning('[BookService::generatePlotInspiration] AI error', [
+                        'error' => $result['error'],
+                        'inspiration_type' => $inspirationType,
+                    ]);
+
+                    return null;
+                }
+
+                $suggestion = trim(trim($result['completion'] ?? ''), "\"'\u{201C}\u{201D}\u{2018}\u{2019}");
+
+                if ($suggestion === '') {
+                    return null;
+                }
+
+                $moderation = app(ModerationService::class)->moderate($suggestion, [
+                    'user_id' => auth()->id(),
+                    'profile_id' => session('current_profile_id'),
+                    'source' => 'inspire_'.$inspirationType,
                 ]);
 
-                return null;
+                if ($moderation->passed()) {
+                    return $suggestion;
+                }
+
+                Log::info('[BookService::generatePlotInspiration] Suggestion failed moderation, regenerating', [
+                    'attempt' => $attempt,
+                    'inspiration_type' => $inspirationType,
+                    'flagged_categories' => $moderation->getFlaggedCategories(),
+                ]);
             }
 
-            $suggestion = trim($result['completion'] ?? '');
-
-            $suggestion = trim($suggestion, "\"'\u{201C}\u{201D}\u{2018}\u{2019}");
-
-            return $suggestion ?: null;
+            return null;
         } catch (Throwable $e) {
             Log::error('[BookService::generatePlotInspiration] Exception', [
                 'exception_class' => get_class($e),
@@ -189,6 +215,19 @@ class BookService
 
             return null;
         }
+    }
+
+    /**
+     * Content limits that keep generated inspiration within the moderation thresholds for the age level.
+     */
+    protected function inspirationContentGuidelines(int $ageLevel): string
+    {
+        return match (true) {
+            $ageLevel <= 10 => '- Keep any conflict gentle: mystery, mild peril, or friendly rivalry. Never mention violence, fighting, weapons, blood, injury, death, or frightening imagery.',
+            $ageLevel <= 13 => '- Adventure and peril are fine, but never mention blood, gore, injury, killing, death, or weapons being used on anyone.',
+            $ageLevel <= 17 => '- Action and danger are fine, but avoid graphic violence, gore, blood, or detailed descriptions of injury.',
+            default => '- Avoid graphic gore, detailed descriptions of injury, and explicit content.',
+        };
     }
 
     /**
