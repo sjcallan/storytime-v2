@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, onUnmounted, watch } from 'vue';
+import CreditCostHint from '@/components/billing/CreditCostHint.vue';
 import { Textarea } from '@/components/ui/textarea';
 import { Spinner } from '@/components/ui/spinner';
 import { Wand2, Sparkles, Lightbulb, Check, Mic, Square } from 'lucide-vue-next';
@@ -458,6 +459,7 @@ onUnmounted(() => {
                         ? (isScript ? 'Writing your script...' : 'Writing your chapter...') 
                         : `Create ${chapterLabel}` 
                     }}</span>
+                    <CreditCostHint v-if="!isGenerating" action="chapter_generation" />
                 </span>
             </button>
         </div>

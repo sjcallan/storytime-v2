@@ -59,6 +59,14 @@ class Character extends Model
         return $this->hasMany(Conversation::class);
     }
 
+    /**
+     * Conversations where someone is chatting with another character while speaking as this character.
+     */
+    public function participantInCharacterChats(): HasMany
+    {
+        return $this->hasMany(Conversation::class, 'thread_participant_key', 'id');
+    }
+
     public function conversationMessages(): HasMany
     {
         return $this->hasMany(ConversationMessage::class);

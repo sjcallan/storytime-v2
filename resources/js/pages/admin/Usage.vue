@@ -19,6 +19,7 @@ import {
     Cpu,
     FileText,
     Image,
+    Sparkles,
     TrendingUp,
     Zap,
 } from 'lucide-vue-next';
@@ -59,10 +60,21 @@ interface Filters {
     end_date: string;
 }
 
+interface Margin {
+    credits_spent: number;
+    credit_value: number;
+    estimated_revenue: number;
+    provider_cost: number;
+    estimated_margin: number;
+    margin_percent: number | null;
+    cost_per_credit: number | null;
+}
+
 interface Props {
     stats: Stats;
     chartData: ChartDataPoint[];
     costByType: CostByType[];
+    margin: Margin;
     filters: Filters;
 }
 
@@ -186,6 +198,51 @@ const skipInterval = computed(() => Math.ceil(props.chartData.length / 15));
                         </div>
                     </div>
                 </div>
+
+                <!-- Credit Margin -->
+                <Card class="overflow-hidden pt-0">
+                    <CardHeader class="border-b border-border/50 bg-gradient-to-br from-[#f53003]/10 via-[#F8B803]/5 to-transparent p-4">
+                        <div class="flex items-center gap-2">
+                            <div class="rounded-lg bg-[#F8B803]/20 p-2">
+                                <Sparkles class="h-4 w-4 text-[#f53003] dark:text-[#F8B803]" />
+                            </div>
+                            <CardTitle class="text-base font-semibold">Credit Margin</CardTitle>
+                        </div>
+                    </CardHeader>
+                    <CardContent class="grid gap-4 pt-4 sm:grid-cols-2 lg:grid-cols-4">
+                        <div>
+                            <p class="text-xs text-muted-foreground">Credits spent</p>
+                            <p class="text-2xl font-bold tabular-nums">{{ formatTokens(margin.credits_spent) }}</p>
+                            <p class="mt-1 text-xs text-muted-foreground">
+                                valued at ${{ margin.credit_value.toFixed(4) }} each
+                            </p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-muted-foreground">Estimated revenue</p>
+                            <p class="text-2xl font-bold tabular-nums">{{ formatCost(margin.estimated_revenue) }}</p>
+                            <p class="mt-1 text-xs text-muted-foreground">at the cheapest per-credit price</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-muted-foreground">Provider cost</p>
+                            <p class="text-2xl font-bold tabular-nums">{{ formatCost(margin.provider_cost) }}</p>
+                            <p class="mt-1 text-xs text-muted-foreground">
+                                {{ margin.cost_per_credit !== null ? `$${margin.cost_per_credit.toFixed(4)} per credit` : 'No credits spent yet' }}
+                            </p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-muted-foreground">Estimated margin</p>
+                            <p
+                                class="text-2xl font-bold tabular-nums"
+                                :class="margin.estimated_margin >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'"
+                            >
+                                {{ formatCost(margin.estimated_margin) }}
+                            </p>
+                            <p class="mt-1 text-xs text-muted-foreground">
+                                {{ margin.margin_percent !== null ? `${margin.margin_percent}% of revenue` : 'Trial usage only' }}
+                            </p>
+                        </div>
+                    </CardContent>
+                </Card>
 
                 <!-- Main Stats Cards -->
                 <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

@@ -1,3 +1,5 @@
+import { notifyIfInsufficientCredits } from '@/composables/useInsufficientCredits';
+
 export const apiFetch = async (request, method = 'GET', data = null, isFormData = null) => {
 
   function getCookie(name) {
@@ -61,6 +63,7 @@ export const apiFetch = async (request, method = 'GET', data = null, isFormData 
     // Check if the response is ok (status in the range 200-299)
     if (!response.ok) {
       const errorData = await response.json().catch(() => null);
+      notifyIfInsufficientCredits(response.status, errorData);
       // Extract the most relevant error message without HTTP status prefix
       let errorMessage = response.statusText;
       if (errorData) {

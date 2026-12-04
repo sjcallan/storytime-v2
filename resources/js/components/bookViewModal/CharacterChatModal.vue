@@ -8,6 +8,8 @@ import type { Character } from './types';
 interface Props {
     visible: boolean;
     character: Character;
+    /** Other characters from the same book (exclude the character being chatted with). */
+    peerCharacters?: Character[];
 }
 
 interface ChatMessage {
@@ -21,15 +23,36 @@ interface Conversation {
     id: string;
     character_id: string;
     character_name: string;
+    thread_participant_key: string;
+    participant_character: {
+        id: string;
+        name: string;
+        portrait_image_url: string | null;
+    } | null;
     messages: ChatMessage[];
 }
 
-const props = defineProps<Props>();
+const characterChatStorageKey = (characterId: string): string =>
+    `storytime.characterChat.speakingAs.${characterId}`;
+
+type ApiFetchFn = (
+    request: string,
+    method?: string,
+    data?: Record<string, unknown> | FormData | null,
+    isFormData?: boolean | null,
+) => Promise<{ data: unknown; error: unknown }>;
+
+const requestApiFetch = apiFetch as ApiFetchFn;
+
+const props = withDefaults(defineProps<Props>(), {
+    peerCharacters: () => [],
+});
 
 const emit = defineEmits<{
     (e: 'close'): void;
 }>();
 
+const speakingAsCharacterId = ref<string | null>(null);
 const conversation = ref<Conversation | null>(null);
 const messages = ref<ChatMessage[]>([]);
 const newMessage = ref('');
@@ -40,6 +63,44 @@ const inputRef = ref<HTMLTextAreaElement | null>(null);
 
  
 const chatChannel = ref<any>(null);
+const activeEchoConversationId = ref<string | null>(null);
+
+const speakingAsLabel = computed(() => {
+    if (!speakingAsCharacterId.value) {
+        return 'Reader';
+    }
+    const peer = props.peerCharacters.find((c) => c.id === speakingAsCharacterId.value);
+    return peer?.name ?? 'Character';
+});
+
+const hasPeerCharacterOption = computed(() => props.peerCharacters.length > 0);
+
+const restoreSpeakingAsFromStorage = () => {
+    if (typeof localStorage === 'undefined') {
+        speakingAsCharacterId.value = null;
+        return;
+    }
+    const raw = localStorage.getItem(characterChatStorageKey(props.character.id));
+    if (!raw || raw === 'reader') {
+        speakingAsCharacterId.value = null;
+        return;
+    }
+    if (props.peerCharacters.some((c) => c.id === raw)) {
+        speakingAsCharacterId.value = raw;
+    } else {
+        speakingAsCharacterId.value = null;
+    }
+};
+
+const persistSpeakingAsToStorage = () => {
+    if (typeof localStorage === 'undefined') {
+        return;
+    }
+    localStorage.setItem(
+        characterChatStorageKey(props.character.id),
+        speakingAsCharacterId.value ?? 'reader',
+    );
+};
 
 // Auto-resize textarea
 const textareaHeight = computed(() => {
@@ -87,7 +148,11 @@ const loadConversation = async () => {
     isLoading.value = true;
     
     try {
-        const { data, error } = await apiFetch(`/api/characters/${props.character.id}/chat`, 'GET');
+        let url = `/api/characters/${props.character.id}/chat`;
+        if (speakingAsCharacterId.value) {
+            url += `?${new URLSearchParams({ as_character_id: speakingAsCharacterId.value }).toString()}`;
+        }
+        const { data, error } = await requestApiFetch(url, 'GET');
         
         if (error) {
             console.error('Failed to load conversation:', error);
@@ -105,6 +170,29 @@ const loadConversation = async () => {
     } finally {
         isLoading.value = false;
     }
+};
+
+const onSpeakingAsChange = async (event: Event) => {
+    const select = event.target as HTMLSelectElement;
+    const next = select.value === '' ? null : select.value;
+    if (next === speakingAsCharacterId.value) {
+        return;
+    }
+    speakingAsCharacterId.value = next;
+    persistSpeakingAsToStorage();
+    if (chatChannel.value && activeEchoConversationId.value) {
+        try {
+            chatChannel.value.stopListening('.character.chat.response');
+            echo().leave(`conversation.${activeEchoConversationId.value}`);
+        } catch {
+            // Ignore cleanup errors
+        }
+        chatChannel.value = null;
+        activeEchoConversationId.value = null;
+    }
+    conversation.value = null;
+    messages.value = [];
+    await loadConversation();
 };
 
 const sendMessage = async () => {
@@ -126,7 +214,7 @@ const sendMessage = async () => {
     await scrollToBottom();
     
     try {
-        const { data, error } = await apiFetch(
+        const { data, error } = await requestApiFetch(
             `/api/conversations/${conversation.value.id}/chat`,
             'POST',
             { message: messageText }
@@ -171,6 +259,7 @@ const subscribeToChat = (conversationId: string) => {
         const channel = echo().private(`conversation.${conversationId}`);
         channel.listen('.character.chat.response', handleChatResponse);
         chatChannel.value = channel;
+        activeEchoConversationId.value = conversationId;
     } catch (err) {
         console.error('[Echo] Failed to subscribe to conversation:', err);
     }
@@ -195,15 +284,18 @@ const handleChatResponse = (payload: ChatMessage) => {
 };
 
 const unsubscribeFromChat = () => {
-    if (!chatChannel.value || !conversation.value) return;
-    
+    if (!chatChannel.value || !activeEchoConversationId.value) return;
+
+    const id = activeEchoConversationId.value;
+
     try {
         chatChannel.value.stopListening('.character.chat.response');
-        echo().leave(`conversation.${conversation.value.id}`);
+        echo().leave(`conversation.${id}`);
     } catch {
         // Ignore cleanup errors
     }
     chatChannel.value = null;
+    activeEchoConversationId.value = null;
 };
 
 const handleClose = () => {
@@ -214,6 +306,7 @@ const handleClose = () => {
 // Watch for visibility changes
 watch(() => props.visible, async (isVisible) => {
     if (isVisible) {
+        restoreSpeakingAsFromStorage();
         await loadConversation();
         await nextTick();
         inputRef.value?.focus();
@@ -228,6 +321,7 @@ watch(() => props.character?.id, async (newId, oldId) => {
         unsubscribeFromChat();
         conversation.value = null;
         messages.value = [];
+        restoreSpeakingAsFromStorage();
         await loadConversation();
     }
 });
@@ -309,6 +403,39 @@ onBeforeUnmount(() => {
                             <X class="h-5 w-5" />
                         </button>
                     </div>
+
+                    <!-- Persona: separate chat thread per reader vs in-story character -->
+                    <div
+                        v-if="hasPeerCharacterOption"
+                        class="flex flex-wrap items-center gap-2 border-b border-amber-200/50 bg-amber-50/70 px-4 py-2.5 dark:border-gray-700 dark:bg-gray-800/50"
+                    >
+                        <User class="h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-400" />
+                        <label
+                            for="character-chat-speaking-as"
+                            class="shrink-0 text-xs font-medium text-amber-900 dark:text-amber-100"
+                        >
+                            Speaking as
+                        </label>
+                        <select
+                            id="character-chat-speaking-as"
+                            :value="speakingAsCharacterId ?? ''"
+                            :disabled="isLoading || isSending"
+                            class="min-w-0 flex-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs text-amber-950 shadow-sm focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-600 dark:bg-gray-800 dark:text-amber-50 dark:focus:border-amber-500 dark:focus:ring-amber-500/25"
+                            @change="onSpeakingAsChange"
+                        >
+                            <option value="">Reader</option>
+                            <option v-for="peer in peerCharacters" :key="peer.id" :value="peer.id">
+                                {{ peer.name }}
+                            </option>
+                        </select>
+                    </div>
+                    <div
+                        v-else
+                        class="border-b border-amber-200/50 bg-amber-50/50 px-4 py-2 text-xs text-amber-800/85 dark:border-gray-700 dark:bg-gray-800/35 dark:text-amber-300/80"
+                    >
+                        <span class="font-medium text-amber-900 dark:text-amber-100">Speaking as</span>
+                        Reader — messages stay in a reader thread for this character.
+                    </div>
                     
                     <!-- Messages Area -->
                     <div 
@@ -355,7 +482,7 @@ onBeforeUnmount(() => {
                                 Start a conversation with {{ character.name }}
                             </h4>
                             <p class="text-sm text-amber-700/80 dark:text-amber-300/70 max-w-xs">
-                                Say hello and ask them about their story, adventures, or anything you'd like to know!
+                                You're chatting as <span class="font-semibold text-amber-900 dark:text-amber-100">{{ speakingAsLabel }}</span>. Each persona keeps its own saved thread.
                             </p>
                         </div>
                         
@@ -367,7 +494,12 @@ onBeforeUnmount(() => {
                                 class="space-y-3"
                             >
                                 <!-- User Message -->
-                                <div class="flex justify-end">
+                                <div class="flex flex-col items-end gap-1">
+                                    <span
+                                        class="px-1 text-[10px] font-semibold uppercase tracking-wide text-amber-900/55 dark:text-amber-200/55"
+                                    >
+                                        You · {{ speakingAsLabel }}
+                                    </span>
                                     <div class="max-w-[80%] rounded-2xl rounded-br-md bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-2.5 text-white shadow-md">
                                         <p class="text-sm whitespace-pre-wrap">{{ msg.message }}</p>
                                     </div>

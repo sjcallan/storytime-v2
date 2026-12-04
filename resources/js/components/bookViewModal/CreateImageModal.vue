@@ -9,6 +9,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import CreditCostHint from '@/components/billing/CreditCostHint.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -1001,6 +1002,7 @@ onUnmounted(() => {
                                 <template v-else-if="currentStep === totalSteps">
                                     <Sparkles class="mr-2 h-4 w-4" />
                                     Generate Image
+                                    <CreditCostHint action="image_generation" class="ml-2" />
                                 </template>
                                 <template v-else>
                                     Next

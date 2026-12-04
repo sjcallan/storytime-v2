@@ -10,6 +10,8 @@ interface Props {
     character: Character;
     isSinglePageMode?: boolean;
     bookId?: string;
+    /** Other characters from the same book for chat persona threads. */
+    peerCharacters?: Character[];
 }
 
 type ApiFetchFn = (
@@ -21,7 +23,9 @@ type ApiFetchFn = (
 
 const requestApiFetch = apiFetch as ApiFetchFn;
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+    peerCharacters: () => [],
+});
 
 const emit = defineEmits<{
     (e: 'back'): void;
@@ -635,6 +639,7 @@ const displayName = computed(() => isEditing.value ? editForm.value.name : props
     <CharacterChatModal
         :visible="showChatModal"
         :character="character"
+        :peer-characters="peerCharacters"
         @close="closeChat"
     />
 </template>

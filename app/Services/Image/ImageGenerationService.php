@@ -508,6 +508,10 @@ class ImageGenerationService
 
         $result = $this->chatService->chat();
 
+        if (! empty($result['completion'])) {
+            $this->chatService->trackRequestLog($book->id, '0', $book->user_id, 'book_cover_prompt', $result, $book->profile_id);
+        }
+
         return trim($result['completion'] ?? '');
     }
 
@@ -568,6 +572,10 @@ Be specific and descriptive. Write only the description itself, no explanations 
 
         if (isset($response['error']) || empty($response['completion'])) {
             return $this->buildFallbackPortraitPrompt($character);
+        }
+
+        if ($character->book_id && $character->user_id) {
+            $this->chatService->trackRequestLog($character->book_id, '0', $character->user_id, 'character_portrait_prompt', $response, $character->book?->profile_id);
         }
 
         return trim($response['completion']);

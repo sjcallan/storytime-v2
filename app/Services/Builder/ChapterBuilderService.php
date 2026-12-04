@@ -224,6 +224,7 @@ class ChapterBuilderService extends BuilderService
                     'The characters must not be in more than 1 physical location.',
                     'The body text MUST use paragraph breaks. Separate each paragraph with \\n\\n (two newlines). Every '.$chapterLabel.' should have multiple paragraphs.',
                     'Write vivid, immersive prose with dialogue, description, and action.',
+                    'PROSE ONLY (body, title, summary, and all dialogue): refer to people by their real character names or natural language (e.g. "the boy", "her grandmother"). Never use internal illustration codes such as "Male 1", "Female 2", "male 1", or any "Gender + number" label—these codes may appear ONLY inside image_prompt and scene_images prompt strings, nowhere else.',
                 ],
             ];
 
@@ -294,9 +295,9 @@ class ChapterBuilderService extends BuilderService
             $imageFormatHint = $this->isFlux2Model() ? '16:9 landscape format.' : '9:16 portrait format.';
 
             $outputFormat = [
-                'body' => 'The full '.$chapterLabel.' text ('.$minimumWordCount.'-'.$targetWordCount.' words). MUST contain multiple paragraphs separated by \\n\\n (two newlines). Write rich, descriptive prose.',
+                'body' => 'The full '.$chapterLabel.' text ('.$minimumWordCount.'-'.$targetWordCount.' words). MUST contain multiple paragraphs separated by \\n\\n (two newlines). Write rich, descriptive prose. Use character names only—never "Male 1"/"Female 2" style labels.',
                 'title' => 'A compelling '.$chapterLabel.' title (plain text, no '.$chapterLabel.' number)',
-                'summary' => 'A detailed summary with key events, character names, descriptions, ages, genders, experiences, thoughts, goals, and nationalities. No commentary.',
+                'summary' => 'A detailed summary with key events, character names, descriptions, ages, genders, experiences, thoughts, goals, and nationalities. No commentary. Use names only—never "Male 1"/"Female 2" style labels.',
                 'image_prompt' => 'A detailed one-sentence prompt for an image generation service describing a key scene from this '.$chapterLabel.'. '.$physicalPresenceRule.$characterInstructions.' Describe the visual scene, setting, mood, and action.',
                 'scene_images' => [
                     [
@@ -1137,6 +1138,7 @@ class ChapterBuilderService extends BuilderService
         $instructions .= 'NO character names in the prompt. ';
         $instructions .= 'Identify each PHYSICALLY PRESENT character as "[Gender] [Number]" (e.g., "Male 1", "Female 2"). ';
         $instructions .= 'Number characters of the same gender sequentially (Male 1, Male 2, Female 1, etc.). ';
+        $instructions .= 'Use these "[Gender] [Number]" labels ONLY in image_prompt and scene_images prompt text—never in body, title, summary, or dialogue. ';
         $instructions .= 'Describe characters sequentially from LEFT to RIGHT across the image composition. ';
         $instructions .= 'Include each character\'s physical description immediately after their identifier. ';
 
@@ -1312,6 +1314,7 @@ class ChapterBuilderService extends BuilderService
                     'The characters must not be in more than 1 physical location.',
                     'Use paragraph breaks to structure the text. Separate each paragraph with blank lines.',
                     'Write vivid, immersive prose with dialogue, description, and action.',
+                    'Use each character\'s real name or natural language only. Never use internal illustration codes like "Male 1", "Female 2", or any gender+number label in prose or dialogue.',
                 ],
             ];
 
@@ -1894,6 +1897,7 @@ PROMPT;
                     'The '.$chapterLabel.' body MUST be between '.$minimumWordCount.' and '.$targetWordCount.' words. Aim for '.$targetWordCount.' words.',
                     'No '.$chapterLabel.' number or title in the body.',
                     'The body text MUST use paragraph breaks. Separate each paragraph with \\n\\n (two newlines).',
+                    'In body, summary, and dialogue: use character names or natural descriptors only. Never use "Male 1", "Female 2", or similar gender+number codes (those belong only in scene image prompt fields).',
                 ],
             ];
 
@@ -1933,8 +1937,8 @@ PROMPT;
             $this->chatService->addSystemMessage(json_encode($systemPrompt));
 
             $outputFormat = [
-                'body' => 'The complete edited '.$chapterLabel.' text',
-                'summary' => 'A detailed summary with key events, character names, descriptions, ages, genders, experiences, thoughts, goals, and nationalities. No commentary.',
+                'body' => 'The complete edited '.$chapterLabel.' text. Use character names only in prose—never "Male 1"/"Female 2" style labels.',
+                'summary' => 'A detailed summary with key events, character names, descriptions, ages, genders, experiences, thoughts, goals, and nationalities. No commentary. Use names only—never gender+number illustration codes.',
                 'scene_images' => [
                     [
                         'paragraph_index' => 'The 0-based paragraph index where this scene occurs (early in the '.$chapterLabel.', around 20-30% through)',

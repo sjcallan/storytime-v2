@@ -1,5 +1,8 @@
 import { InertiaLinkProps } from '@inertiajs/vue3';
 import type { LucideIcon } from 'lucide-vue-next';
+import type { BillableAction, CreditSummary } from './billing';
+
+export * from './billing';
 
 export interface Auth {
     user: User;
@@ -7,6 +10,7 @@ export interface Auth {
     currentProfile: Profile | null;
     hasPin: boolean;
     isAdmin: boolean;
+    credits: CreditSummary | null;
 }
 
 export interface BreadcrumbItem {
@@ -54,6 +58,10 @@ export type AppPageProps<
     auth: Auth;
     sidebarOpen: boolean;
     aiDebug?: AiDebugConfig;
+    config?: {
+        storytime?: { adult_genres_enabled?: boolean };
+        billing?: { estimates?: Partial<Record<BillableAction, number>> };
+    };
 };
 
 export interface User {

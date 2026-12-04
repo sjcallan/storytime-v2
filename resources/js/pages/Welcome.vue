@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import StorytimeSaplingIcon from '@/components/StorytimeSaplingIcon.vue';
+import CreditExplainer from '@/components/billing/CreditExplainer.vue';
+import PricingCards from '@/components/billing/PricingCards.vue';
+import type { PricingCatalog } from '@/types/billing';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import {
@@ -13,15 +16,17 @@ import {
 import { dashboard, login, privacy, register, terms } from '@/routes';
 import { select as profileSelect } from '@/routes/profiles';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { LogIn, Menu, Sparkles, UserPlus } from 'lucide-vue-next';
+import { LogIn, Menu, Sparkles, Tag, UserPlus } from 'lucide-vue-next';
 import { ref, onMounted } from 'vue';
 
 withDefaults(
     defineProps<{
         canRegister: boolean;
+        pricing?: PricingCatalog | null;
     }>(),
     {
         canRegister: true,
+        pricing: null,
     },
 );
 
@@ -76,6 +81,13 @@ const closeMobileMenu = () => {
 
                 <!-- Desktop Navigation -->
                 <div class="hidden items-center gap-3 sm:flex">
+                    <a
+                        v-if="pricing"
+                        href="#pricing"
+                        class="rounded-lg px-4 py-2 font-medium text-[#706f6c] transition-all hover:bg-[#19140010] hover:text-[#1b1b18] dark:text-[#A1A09A] dark:hover:bg-[#3E3E3A20] dark:hover:text-[#EDEDEC]"
+                    >
+                        Pricing
+                    </a>
                     <Link
                         v-if="$page.props.auth.user"
                         :href="dashboard()"
@@ -176,6 +188,16 @@ const closeMobileMenu = () => {
                                                 <UserPlus class="h-5 w-5" />
                                                 Get Started
                                             </Link>
+                                        </SheetClose>
+                                        <SheetClose v-if="pricing" :as-child="true">
+                                            <a
+                                                href="#pricing"
+                                                class="flex items-center gap-3 rounded-xl border border-[#19140020] bg-white px-4 py-3.5 font-medium text-[#1b1b18] transition-all hover:border-[#19140040] hover:bg-[#FDFDFC] dark:border-[#3E3E3A] dark:bg-[#161615] dark:text-[#EDEDEC] dark:hover:border-[#62605b]"
+                                                @click="closeMobileMenu"
+                                            >
+                                                <Tag class="h-5 w-5" />
+                                                Pricing
+                                            </a>
                                         </SheetClose>
                                     </div>
 
@@ -590,6 +612,38 @@ const closeMobileMenu = () => {
                         </p>
                     </div>
                 </div>
+            </div>
+        </section>
+
+        <!-- Pricing Section -->
+        <section v-if="pricing" id="pricing" class="scroll-mt-24 px-6 py-20 lg:px-8">
+            <div class="mx-auto max-w-7xl">
+                <div class="mb-16 text-center">
+                    <h2
+                        class="mb-4 text-4xl font-bold text-[#1b1b18] lg:text-5xl dark:text-[#EDEDEC]"
+                    >
+                        Start Free With
+                        <span
+                            class="bg-gradient-to-r from-[#f53003] to-[#F8B803] bg-clip-text text-transparent"
+                        >
+                            One Storybook
+                        </span>
+                    </h2>
+                    <p
+                        class="mx-auto max-w-2xl text-lg text-[#706f6c] dark:text-[#A1A09A]"
+                    >
+                        Every new account gets enough credits for a complete illustrated story.
+                        Pick a plan when you're ready for more.
+                    </p>
+                </div>
+
+                <PricingCards
+                    :pricing="pricing"
+                    mode="marketing"
+                    :register-href="canRegister ? register().url : login().url"
+                />
+
+                <CreditExplainer :pricing="pricing" class="mt-12" />
             </div>
         </section>
 

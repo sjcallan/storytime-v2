@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Billing\BillingSummary;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -73,11 +74,15 @@ class HandleInertiaRequests extends Middleware
                 'currentProfile' => $currentProfile,
                 'hasPin' => $user?->hasPin() ?? false,
                 'isAdmin' => (bool) ($user?->is_admin ?? false),
+                'credits' => $user ? app(BillingSummary::class)->credits($user) : null,
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'config' => [
                 'storytime' => [
                     'adult_genres_enabled' => config('storytime.adult_genres_enabled'),
+                ],
+                'billing' => [
+                    'estimates' => config('billing.estimates'),
                 ],
             ],
         ];

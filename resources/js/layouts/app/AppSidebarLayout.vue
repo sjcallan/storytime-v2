@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { provide, computed, ref } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
+import CreditBalancePill from '@/components/billing/CreditBalancePill.vue';
+import OutOfCreditsDialog from '@/components/billing/OutOfCreditsDialog.vue';
 import CreateStoryModal from '@/components/CreateStoryModal.vue';
 import DevFooter from '@/components/DevFooter.vue';
 import ProfileSwitcher from '@/components/ProfileSwitcher.vue';
@@ -96,6 +98,8 @@ const handleLogout = () => {
                 <div class="hidden items-center gap-3 md:flex">
                     <!-- Theme Customizer -->
                     <ThemeCustomizer />
+
+                    <CreditBalancePill />
 
                     <!-- Start a New Story Button -->
                     <button
@@ -277,6 +281,9 @@ const handleLogout = () => {
                                             Settings
                                         </Link>
                                     </SheetClose>
+                                    <SheetClose :as-child="true">
+                                        <CreditBalancePill variant="row" />
+                                    </SheetClose>
                                     <SheetClose v-if="isAdmin" :as-child="true">
                                         <Link
                                             :href="adminUsers()"
@@ -315,6 +322,8 @@ const handleLogout = () => {
             v-model:is-open="isCreateModalOpen"
             :default-genre="null"
         />
+
+        <OutOfCreditsDialog />
 
         <!-- Dev Footer (local environment only) -->
         <DevFooter />

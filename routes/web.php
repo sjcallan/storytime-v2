@@ -3,13 +3,15 @@
 use App\Http\Controllers\LegalController;
 use App\Models\Favorite;
 use App\Models\ReadingHistory;
+use App\Services\Billing\PlanCatalog;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Laravel\Fortify\Features;
 
-Route::get('/', function () {
+Route::get('/', function (PlanCatalog $planCatalog) {
     return Inertia::render('Welcome', [
         'canRegister' => Features::enabled(Features::registration()),
+        'pricing' => $planCatalog->toFrontend(),
     ]);
 })->name('home');
 

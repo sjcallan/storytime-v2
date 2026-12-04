@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Settings\BillingController;
+use App\Http\Controllers\Settings\InvoiceController;
 use App\Http\Controllers\Settings\PasswordController;
 use App\Http\Controllers\Settings\PinController;
 use App\Http\Controllers\Settings\ProfileController;
@@ -44,6 +46,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('settings/usage', [UsageController::class, 'index'])->name('usage.index');
 
+    // Billing center
+    Route::get('settings/billing', [BillingController::class, 'show'])->name('billing.show');
+    Route::post('settings/billing/subscribe', [BillingController::class, 'subscribe'])->name('billing.subscribe');
+    Route::post('settings/billing/packs', [BillingController::class, 'purchasePack'])->name('billing.packs.purchase');
+    Route::patch('settings/billing/plan', [BillingController::class, 'swap'])->name('billing.swap');
+    Route::post('settings/billing/cancel', [BillingController::class, 'cancel'])->name('billing.cancel');
+    Route::post('settings/billing/resume', [BillingController::class, 'resume'])->name('billing.resume');
+    Route::post('settings/billing/portal', [BillingController::class, 'portal'])->name('billing.portal');
+    Route::get('settings/billing/checkout/success', [BillingController::class, 'checkoutSuccess'])->name('billing.checkout.success');
+
+    // Invoices
+    Route::get('settings/invoices', [InvoiceController::class, 'index'])->name('invoices.index');
+    Route::get('settings/invoices/{invoiceId}/download', [InvoiceController::class, 'download'])->name('invoices.download');
+
     // Profile selection page
     Route::get('profiles/select', [ProfilesController::class, 'select'])->name('profiles.select');
 
@@ -55,7 +71,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('settings/profiles/{profile}/default', [ProfilesController::class, 'setDefault'])->name('profiles.set-default');
     Route::post('settings/profiles/{profile}/image', [ProfilesController::class, 'updateImage'])->name('profiles.image.update');
     Route::delete('settings/profiles/{profile}/image', [ProfilesController::class, 'destroyImage'])->name('profiles.image.destroy');
-    Route::post('settings/profiles/{profile}/generate-image', [ProfilesController::class, 'generateImage'])->name('profiles.image.generate');
+    Route::post('settings/profiles/{profile}/generate-image', [ProfilesController::class, 'generateImage'])
+        ->middleware('credits:image_generation')
+        ->name('profiles.image.generate');
     Route::post('profiles/{profile}/switch', [ProfilesController::class, 'switchProfile'])->name('profiles.switch');
 
     // Individual profile settings page
@@ -71,6 +89,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('themes/{theme}', [ThemeController::class, 'update'])->name('themes.update');
     Route::delete('themes/{theme}', [ThemeController::class, 'destroy'])->name('themes.destroy');
     Route::post('themes/active', [ThemeController::class, 'setActive'])->name('themes.set-active');
-    Route::post('themes/generate-background', [ThemeController::class, 'generateBackgroundImage'])->name('themes.generate-background');
+    Route::post('themes/generate-background', [ThemeController::class, 'generateBackgroundImage'])
+        ->middleware('credits:image_generation')
+        ->name('themes.generate-background');
     Route::post('themes/background-image', [ThemeController::class, 'setBackgroundImage'])->name('themes.set-background-image');
 });

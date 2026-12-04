@@ -100,6 +100,13 @@ const { onTouchStart, onTouchMove, onTouchEnd } = useSwipeGesture(
     { threshold: 50 }
 );
 
+const characterChatPeers = computed(() => {
+    if (!props.selectedCharacter || !props.book?.characters?.length) {
+        return [];
+    }
+    return props.book.characters.filter((c) => c.id !== props.selectedCharacter!.id);
+});
+
 // Check if current chapter is the last (most recent) chapter
 const isLastChapter = computed(() => {
     return props.currentChapterNumber === props.totalChapters && props.totalChapters > 0;
@@ -219,6 +226,7 @@ const showHeader = computed(() => {
             :character="selectedCharacter"
             :is-single-page-mode="isSinglePageMode"
             :book-id="book?.id"
+            :peer-characters="characterChatPeers"
             @back="emit('clearSelectedCharacter')"
             @character-updated="(character) => emit('characterUpdated', character)"
         />

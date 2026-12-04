@@ -5,6 +5,7 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import type { DefineComponent } from 'vue';
 import { createApp, h } from 'vue';
 import { initializeTheme } from './composables/useAppearance';
+import { registerInsufficientCreditsInterceptor } from './composables/useInsufficientCredits';
 import { configureEcho } from '@laravel/echo-vue';
 
 configureEcho({
@@ -41,3 +42,5 @@ createInertiaApp({
 
 // This will set light / dark mode on page load...
 initializeTheme();
+
+registerInsufficientCreditsInterceptor();

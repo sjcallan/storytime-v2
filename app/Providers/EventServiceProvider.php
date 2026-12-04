@@ -9,9 +9,12 @@ use App\Models\Character;
 use App\Models\Conversation;
 use App\Models\ConversationMessage;
 use App\Models\Genre;
+use App\Models\Image;
 use App\Models\ReadingLog;
 use App\Models\RequestLog;
 use App\Models\User;
+use App\Observers\Billing\ChapterUsageObserver;
+use App\Observers\Billing\ImageUsageObserver;
 use App\Observers\BookObserver;
 use App\Observers\ChapterCharacterObserver;
 use App\Observers\ChapterObserver;
@@ -58,6 +61,7 @@ class EventServiceProvider extends ServiceProvider
         ],
         \App\Events\User\UserCreatedEvent::class => [
             \App\Listeners\User\CreateDefaultProfileListener::class,
+            \App\Listeners\User\GrantTrialCreditsListener::class,
             \App\Listeners\User\UserCreatedAdminNotificationListener::class,
         ],
         Login::class => [
@@ -85,7 +89,8 @@ class EventServiceProvider extends ServiceProvider
     {
         User::observe(UserObserver::class);
         Book::observe(BookObserver::class);
-        Chapter::observe(ChapterObserver::class);
+        Chapter::observe([ChapterObserver::class, ChapterUsageObserver::class]);
+        Image::observe(ImageUsageObserver::class);
         Character::observe(CharacterObserver::class);
         ChapterCharacter::observe(ChapterCharacterObserver::class);
         Conversation::observe(ConversationObserver::class);

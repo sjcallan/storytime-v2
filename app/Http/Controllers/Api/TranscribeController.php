@@ -4,13 +4,15 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Services\AWS\TranscribeService;
+use App\Services\Billing\UsageMeter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class TranscribeController extends Controller
 {
     public function __construct(
-        protected TranscribeService $transcribeService
+        protected TranscribeService $transcribeService,
+        protected UsageMeter $usageMeter,
     ) {}
 
     /**
@@ -25,6 +27,8 @@ class TranscribeController extends Controller
         $result = $this->transcribeService->transcribe($request->file('audio'));
 
         if ($result['success']) {
+            $this->usageMeter->chargeTranscription($request->user(), session('current_profile_id'));
+
             return response()->json([
                 'success' => true,
                 'text' => $result['text'],

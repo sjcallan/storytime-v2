@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { toUrl, urlIsActive } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
+import { show as billingShow } from '@/routes/billing';
+import { index as invoicesIndex } from '@/routes/invoices';
 import { edit as editProfile } from '@/routes/profile';
 import { index as profilesIndex } from '@/routes/profiles';
 import { show } from '@/routes/two-factor';
@@ -37,6 +39,14 @@ const sidebarNavItems = computed<NavItem[]>(() => {
         {
             title: 'Two-Factor Auth',
             href: show(),
+        },
+        {
+            title: 'Billing & Credits',
+            href: billingShow(),
+        },
+        {
+            title: 'Invoices',
+            href: invoicesIndex(),
         },
     ];
 

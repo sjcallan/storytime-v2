@@ -125,6 +125,10 @@ class GenerateChapterHeaderImageJob implements ShouldQueue
             $result = $chatService->chat();
             $imagePrompt = trim($result['completion'] ?? '');
 
+            if ($imagePrompt !== '') {
+                $chatService->trackRequestLog($this->chapter->book_id, $this->chapter->id, $this->chapter->user_id, 'chapter_image_prompt', $result, $this->chapter->profile_id);
+            }
+
             if (empty($imagePrompt)) {
                 Log::error('[GenerateChapterHeaderImageJob] Empty image prompt generated', [
                     'chapter_id' => $this->chapter->id,

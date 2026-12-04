@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\GenerateBackgroundImageRequest;
 use App\Models\Profile;
+use App\Services\Billing\UsageMeter;
 use App\Services\Theme\BackgroundImageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -13,7 +14,8 @@ use Illuminate\Support\Str;
 class ThemeController extends Controller
 {
     public function __construct(
-        protected BackgroundImageService $backgroundImageService
+        protected BackgroundImageService $backgroundImageService,
+        protected UsageMeter $usageMeter,
     ) {}
 
     /**
@@ -159,6 +161,8 @@ class ThemeController extends Controller
                 'error' => $result['error'],
             ], 422);
         }
+
+        $this->usageMeter->chargeStandaloneImage($request->user(), 'Theme background', $profile->id);
 
         return response()->json([
             'success' => true,

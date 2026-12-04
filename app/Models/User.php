@@ -42,6 +42,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'two_factor_secret',
         'two_factor_recovery_codes',
         'remember_token',
+        'stripe_id',
     ];
 
     /**
@@ -66,7 +67,42 @@ class User extends Authenticatable implements MustVerifyEmail
             'pin' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
             'is_admin' => 'boolean',
+            'plan_credits' => 'integer',
+            'purchased_credits' => 'integer',
+            'trial_credits_granted_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Total spendable story credits across the plan allowance and purchased credits.
+     */
+    public function totalCredits(): int
+    {
+        return max(0, (int) $this->plan_credits + (int) $this->purchased_credits);
+    }
+
+    /**
+     * Whether the user can afford the given number of credits.
+     */
+    public function canAffordCredits(int $credits): bool
+    {
+        return $this->totalCredits() >= $credits;
+    }
+
+    /**
+     * Whether the user is exempt from credit billing.
+     */
+    public function isBillingExempt(): bool
+    {
+        return ! config('billing.enabled') || (config('billing.exempt_admins') && $this->is_admin);
+    }
+
+    /**
+     * Get all credit ledger entries for the user.
+     */
+    public function creditTransactions(): HasMany
+    {
+        return $this->hasMany(CreditTransaction::class);
     }
 
     /**

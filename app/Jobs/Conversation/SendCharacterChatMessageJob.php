@@ -7,6 +7,7 @@ use App\Models\Character;
 use App\Models\Conversation;
 use App\Models\ConversationMessage;
 use App\Services\Ai\AiManager;
+use App\Services\Billing\UsageMeter;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
@@ -29,7 +30,7 @@ class SendCharacterChatMessageJob implements ShouldQueue
     /**
      * Execute the job.
      */
-    public function handle(AiManager $aiManager): void
+    public function handle(AiManager $aiManager, UsageMeter $usageMeter): void
     {
         $conversation = $this->conversationMessage->conversation;
         $character = $conversation->character;
@@ -73,6 +74,12 @@ class SendCharacterChatMessageJob implements ShouldQueue
                 'response' => $result['completion'],
                 'ai_thinking' => $result['thinking'] ?? null,
             ]);
+
+            $usageMeter->chargeChatReply($this->conversationMessage);
+
+            if ($character->book_id) {
+                $chatService->trackRequestLog($character->book_id, '0', $conversation->user_id, 'character_chat', $result, $conversation->profile_id);
+            }
         }
 
         event(new CharacterChatResponseEvent($this->conversationMessage->fresh()));
@@ -85,9 +92,16 @@ class SendCharacterChatMessageJob implements ShouldQueue
     {
         $book = $character->book;
 
+        $speakingAs = null;
+        if ($conversation->thread_participant_key !== Conversation::THREAD_PARTICIPANT_READER) {
+            $speakingAs = Character::query()->find($conversation->thread_participant_key);
+        }
+
         $prompt = "You are {$character->name}, having a casual face-to-face conversation. ";
         $prompt .= 'Respond with only spoken dialogue - no actions, no thoughts, no narration. ';
         $prompt .= "Keep responses brief and natural, matching the length of what you're responding to.\n\n";
+
+        $prompt .= $this->buildAddresseeContext($character, $speakingAs);
 
         $prompt .= "=== YOUR CHARACTER ===\n";
         $prompt .= "Name: {$character->name}\n";
@@ -175,5 +189,33 @@ class SendCharacterChatMessageJob implements ShouldQueue
         $prompt .= "- Never break character or acknowledge being an AI.\n";
 
         return $prompt;
+    }
+
+    /**
+     * Explain who the user is (reader vs another character) so replies match that relationship.
+     */
+    protected function buildAddresseeContext(Character $character, ?Character $speakingAs): string
+    {
+        $section = "=== WHO IS SPEAKING TO YOU ===\n";
+
+        if ($speakingAs) {
+            $section .= "The person messaging you is {$speakingAs->name}, another character from the same story—not the reader. ";
+            $section .= "Treat this as an in-world conversation between the two of you, as it might happen in a scene together.\n";
+            if ($speakingAs->description) {
+                $section .= "What you know of them at a glance: {$speakingAs->description}\n";
+            }
+            if ($speakingAs->backstory) {
+                $section .= "Their background (for your sense of history): {$speakingAs->backstory}\n";
+            }
+            $section .= "Respond the way {$character->name} would naturally speak to {$speakingAs->name} given your relationship, past conflicts or loyalty, and personality—not as if they were a reader.\n\n";
+
+            return $section;
+        }
+
+        $section .= 'The person messaging you is a reader of your story—someone outside the fictional world who is enjoying the book. ';
+        $section .= "Speak to them as your character would address a curious reader or fan: stay fully in character, warm or guarded as fits {$character->name}. ";
+        $section .= "You may acknowledge they have read about you; keep it as spoken words only, not meta commentary about being fictional or AI.\n\n";
+
+        return $section;
     }
 }

@@ -55,4 +55,25 @@ class UserFactory extends Factory
             'two_factor_confirmed_at' => null,
         ]);
     }
+
+    /**
+     * Indicate that the user has story credits available.
+     */
+    public function withCredits(int $planCredits = 0, int $purchasedCredits = 0): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'plan_credits' => $planCredits,
+            'purchased_credits' => $purchasedCredits,
+        ]);
+    }
+
+    /**
+     * Indicate that the user is an administrator.
+     */
+    public function admin(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_admin' => true,
+        ]);
+    }
 }

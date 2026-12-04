@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CreditCostHint from '@/components/billing/CreditCostHint.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -2433,6 +2434,7 @@ watch(
                             </template>
                             <template v-else>
                                 Next
+                                <CreditCostHint v-if="currentStep === 3" action="book_creation" />
                                 <ChevronRight
                                     class="h-6 w-6 transition-transform group-hover:translate-x-0.5"
                                 />

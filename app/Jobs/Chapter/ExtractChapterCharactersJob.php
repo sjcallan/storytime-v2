@@ -208,6 +208,10 @@ class ExtractChapterCharactersJob implements ShouldQueue
 
         $response = $chatService->chat();
 
+        if (! empty($response['completion'])) {
+            $chatService->trackRequestLog($this->chapter->book_id, $this->chapter->id, $this->chapter->user_id, 'chapter_character_extraction', $response, $this->chapter->profile_id);
+        }
+
         if (isset($response['error']) || empty($response['completion'])) {
             Log::error('[ExtractChapterCharactersJob] AI request failed', [
                 'error' => $response['error'] ?? 'No completion returned',

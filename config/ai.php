@@ -100,7 +100,7 @@ return [
             'max_tokens' => env('LLAMA_MAX_TOKENS', 4000),
             'temperature' => env('LLAMA_TEMPERATURE', 1),
             'cost_per_1k_tokens' => 0.0, // Local model, no cost
-            'timeout' => env('LLAMA_TIMEOUT', 300),
+            'timeout' => env('LLAMA_TIMEOUT', 600),
             'token' => env('LLAMA_TOKEN'),
         ],
 

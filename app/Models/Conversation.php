@@ -13,6 +13,8 @@ class Conversation extends Model
 {
     use HasFactory, HasUlids, SoftDeletes;
 
+    public const THREAD_PARTICIPANT_READER = 'reader';
+
     protected $fillable = [
         'user_id',
         'profile_id',
@@ -24,6 +26,7 @@ class Conversation extends Model
         'character_nationality',
         'character_description',
         'character_backstory',
+        'thread_participant_key',
     ];
 
     public function user(): BelongsTo
@@ -39,6 +42,14 @@ class Conversation extends Model
     public function character(): BelongsTo
     {
         return $this->belongsTo(Character::class);
+    }
+
+    /**
+     * When thread_participant_key is not the reader sentinel, the book character the user is speaking as.
+     */
+    public function speakingAsCharacter(): BelongsTo
+    {
+        return $this->belongsTo(Character::class, 'thread_participant_key', 'id');
     }
 
     public function messages(): HasMany

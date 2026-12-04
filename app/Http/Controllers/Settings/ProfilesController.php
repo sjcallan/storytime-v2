@@ -7,6 +7,7 @@ use App\Http\Requests\Settings\ProfileImageRequest;
 use App\Http\Requests\Settings\StoreProfileRequest;
 use App\Http\Requests\Settings\UpdateProfileRequest;
 use App\Models\Profile;
+use App\Services\Billing\UsageMeter;
 use App\Services\Profile\ProfileImageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -18,7 +19,8 @@ use Inertia\Response;
 class ProfilesController extends Controller
 {
     public function __construct(
-        protected ProfileImageService $profileImageService
+        protected ProfileImageService $profileImageService,
+        protected UsageMeter $usageMeter,
     ) {}
 
     /**
@@ -211,6 +213,8 @@ class ProfilesController extends Controller
                 'error' => $result['error'],
             ], 422);
         }
+
+        $this->usageMeter->chargeStandaloneImage($request->user(), 'Profile avatar', $profile->id);
 
         if ($profile->profile_image_path) {
             Storage::disk('public')->delete($profile->profile_image_path);

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Book;
 use App\Models\Chapter;
 use App\Models\RequestLog;
+use App\Services\Billing\BillingMarginReport;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -16,7 +17,7 @@ class UsageController extends Controller
     /**
      * Display the admin usage statistics page.
      */
-    public function index(Request $request): Response
+    public function index(Request $request, BillingMarginReport $marginReport): Response
     {
         $startDate = $request->input('start_date')
             ? Carbon::parse($request->input('start_date'))->startOfDay()
@@ -135,6 +136,7 @@ class UsageController extends Controller
             ],
             'chartData' => $chartData,
             'costByType' => $costByType,
+            'margin' => $marginReport->forPeriod($startDate, $endDate, (float) ($totalStats->total_cost ?? 0)),
             'filters' => [
                 'start_date' => $startDate->format('Y-m-d'),
                 'end_date' => $endDate->format('Y-m-d'),
