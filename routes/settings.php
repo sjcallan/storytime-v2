@@ -27,20 +27,22 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:6,1')
         ->name('user-password.update');
 
+    Route::get('settings/appearance', function () {
+        return Inertia::render('settings/Appearance');
+    })->name('appearance.edit');
+
+    Route::get('settings/two-factor', [TwoFactorAuthenticationController::class, 'show'])
+        ->name('two-factor.show');
+});
+
+Route::middleware(['auth', 'verified'])->group(function () {
     // PIN routes
     Route::post('settings/pin', [PinController::class, 'store'])->name('pin.store');
     Route::delete('settings/pin', [PinController::class, 'destroy'])->name('pin.destroy');
     Route::post('settings/pin/verify', [PinController::class, 'verify'])->name('pin.verify');
     Route::get('settings/pin/status', [PinController::class, 'status'])->name('pin.status');
 
-    Route::get('settings/appearance', function () {
-        return Inertia::render('settings/Appearance');
-    })->name('appearance.edit');
-
     Route::get('settings/usage', [UsageController::class, 'index'])->name('usage.index');
-
-    Route::get('settings/two-factor', [TwoFactorAuthenticationController::class, 'show'])
-        ->name('two-factor.show');
 
     // Profile selection page
     Route::get('profiles/select', [ProfilesController::class, 'select'])->name('profiles.select');

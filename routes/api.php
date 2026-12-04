@@ -22,7 +22,7 @@ Route::get('/user', function (Request $request) {
 })->middleware('auth:sanctum');
 
 // Authenticated API routes
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'verified'])->group(function () {
     // Resource routes
     Route::apiResource('books', BookController::class);
     Route::apiResource('chapters', ChapterController::class);
